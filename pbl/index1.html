@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Weather App</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            padding: 30px;
+            width: 100%;
+            max-width: 400px;
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .search-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        
+        #city-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        #search-btn {
+            background: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 15px;
+            cursor: pointer;
+            color: #0984e3;
+        }
+        
+        .weather-card {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .city-name {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .date {
+            font-size: 1rem;
+            opacity: 0.8;
+            margin-bottom: 20px;
+        }
+        
+        .temperature {
+            font-size: 4rem;
+            font-weight: 300;
+            margin: 20px 0;
+        }
+        
+        .weather-icon {
+            font-size: 5rem;
+            margin: 20px 0;
+        }
+        
+        .description {
+            font-size: 1.3rem;
+            margin-bottom: 30px;
+            text-transform: capitalize;
+        }
+        
+        .details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .detail-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .detail-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+        
+        .detail-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2rem;
+        }
+        
+        .error {
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 0, 0, 0.2);
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="search-section">
+            <input type="text" id="city-input" placeholder="Enter city name..." value="New York">
+            <button id="search-btn">
+                <i class="fas fa-search"></i>
+            </button>
+        </div>
+        
+        <div class="weather-card" id="weather-card">
+            <div class="city-name" id="city-name">-</div>
+            <div class="date" id="date">-</div>
+            <div class="weather-icon" id="weather-icon">
+                <i class="fas fa-sun"></i>
+            </div>
+            <div class="temperature" id="temperature">-°C</div>
+            <div class="description" id="description">-</div>
+            
+            <div class="details">
+                <div class="detail-item">
+                    <div class="detail-label">Feels Like</div>
+                    <div class="detail-value" id="feels-like">-°C</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Humidity</div>
+                    <div class="detail-value" id="humidity">-%</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Wind Speed</div>
+                    <div class="detail-value" id="wind-speed">- m/s</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Pressure</div>
+                    <div class="detail-value" id="pressure">- hPa</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Simple Weather App - Data updates on search</p>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const cityInput = document.getElementById('city-input');
+        const searchBtn = document.getElementById('search-btn');
+        const cityName = document.getElementById('city-name');
+        const dateEl = document.getElementById('date');
+        const weatherIcon = document.getElementById('weather-icon');
+        const temperature = document.getElementById('temperature');
+        const description = document.getElementById('description');
+        const feelsLike = document.getElementById('feels-like');
+        const humidity = document.getElementById('humidity');
+        const windSpeed = document.getElementById('wind-speed');
+        const pressure = document.getElementById('pressure');
+
+        // Initialize the app
+        function init() {
+            updateDate();
+            getWeather('New York');
+            
+            // Event listeners
+            searchBtn.addEventListener('click', () => {
+                const city = cityInput.value.trim();
+                if (city) {
+                    getWeather(city);
+                }
+            });
+            
+            cityInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    const city = cityInput.value.trim();
+                    if (city) {
+                        getWeather(city);
+                    }
+                }
+            });
+        }
+
+        // Update current date
+        function updateDate() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            };
+            dateEl.textContent = now.toLocaleDateString('en-US', options);
+        }
+
+        // Get weather data (simulated for demo)
+        function getWeather(city) {
+            // Show loading state
+            cityName.textContent = 'Loading...';
+            temperature.textContent = '-°C';
+            description.textContent = 'Fetching weather data...';
+            
+            // Simulate API call with timeout
+            setTimeout(() => {
+                // Mock weather data - In a real app, you'd use a weather API
+                const mockWeatherData = {
+                    name: city,
+                    main: {
+                        temp: Math.round(15 + Math.random() * 20), // Random temp between 15-35°C
+                        feels_like: Math.round(15 + Math.random() * 20),
+                        humidity: Math.round(30 + Math.random() * 70),
+                        pressure: Math.round(1000 + Math.random() * 50)
+                    },
+                    weather: [{
+                        main: ['Clear', 'Clouds', 'Rain', 'Snow'][Math.floor(Math.random() * 4)],
+                        description: ['Sunny day', 'Partly cloudy', 'Light rain', 'Snow showers'][Math.floor(Math.random() * 4)]
+                    }],
+                    wind: {
+                        speed: (Math.random() * 10).toFixed(1)
+                    }
+                };
+                
+                updateWeatherUI(mockWeatherData);
+            }, 1000);
+        }
+
+        // Update UI with weather data
+        function updateWeatherUI(data) {
+            cityName.textContent = data.name;
+            temperature.textContent = `${data.main.temp}°C`;
+            description.textContent = data.weather[0].description;
+            feelsLike.textContent = `${data.main.feels_like}°C`;
+            humidity.textContent = `${data.main.humidity}%`;
+            windSpeed.textContent = `${data.wind.speed} m/s`;
+            pressure.textContent = `${data.main.pressure} hPa`;
+            
+            // Update weather icon based on condition
+            updateWeatherIcon(data.weather[0].main);
+        }
+
+        // Update weather icon based on condition
+        function updateWeatherIcon(condition) {
+            const iconMap = {
+                'Clear': 'fas fa-sun',
+                'Clouds': 'fas fa-cloud',
+                'Rain': 'fas fa-cloud-rain',
+                'Snow': 'fas fa-snowflake',
+                'Thunderstorm': 'fas fa-bolt',
+                'Drizzle': 'fas fa-cloud-drizzle',
+                'Mist': 'fas fa-smog'
+            };
+            
+            const iconClass = iconMap[condition] || 'fas fa-sun';
+            weatherIcon.innerHTML = `<i class="${iconClass}"></i>`;
+            
+            // Add color based on condition
+            const colorMap = {
+                'Clear': '#feca57',
+                'Clouds': '#bdc3c7',
+                'Rain': '#74b9ff',
+                'Snow': '#dfe6e9',
+                'Thunderstorm': '#f368e0',
+                'Drizzle': '#54a0ff',
+                'Mist': '#95afc0'
+            };
+            
+            weatherIcon.style.color = colorMap[condition] || '#feca57';
+        }
+
+        // Initialize the app
+        init();
+    </script>
+</body>
+</html>
